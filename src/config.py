@@ -19,7 +19,7 @@ class CaptureConfig:
 @dataclass(frozen=True)
 class ROIConfig:
     health_bar: dict[str, float]; armor_bar: dict[str, float]; minimap: dict[str, float]
-    hud_scan_region: dict[str, float]
+    hud_scan_region: dict[str, float]; wanted_stars: dict[str, float]
 
 @dataclass(frozen=True)
 class PerceptionConfig:
@@ -35,7 +35,7 @@ class IPCConfig:
 
 @dataclass(frozen=True)
 class SystemConfig:
-    target_fps: int; log_level: str; debug_mode: bool; debug_dump_dir: str
+    target_fps: int; log_level: str; debug_mode: bool; debug_dump_dir: str; perception_log_dir: str
 
 @dataclass(frozen=True)
 class AegisConfig:
@@ -75,7 +75,7 @@ def load_config(game_yaml: str | Path, system_yaml: str | Path) -> AegisConfig:
     game = _mapping(game_data, "game"); capture = _mapping(game_data, "capture")
     roi = _mapping(game_data, "roi"); perception = _mapping(game_data, "perception")
     overlay = _mapping(system_data, "overlay"); ipc = _mapping(system_data, "ipc"); system = _mapping(system_data, "system")
-    for section, keys in ((game, ("name", "window_class", "window_title", "display_mode")), (capture, ("target_fps", "output_color", "output_idx")), (system, ("target_fps", "log_level", "debug_mode", "debug_dump_dir"))):
+    for section, keys in ((game, ("name", "window_class", "window_title", "display_mode")), (capture, ("target_fps", "output_color", "output_idx")), (system, ("target_fps", "log_level", "debug_mode", "debug_dump_dir", "perception_log_dir"))):
         if any(key not in section for key in keys):
             raise ValueError("Missing required configuration field")
     slots, width, height, channels, metadata = (int(ipc[key]) for key in ("ring_buffer_slots", "frame_width", "frame_height", "frame_channels", "metadata_size"))
@@ -83,7 +83,7 @@ def load_config(game_yaml: str | Path, system_yaml: str | Path) -> AegisConfig:
         raise ValueError("IPC dimensions and slot count must be positive (at least two slots)")
     return AegisConfig(
         GameConfig(**game), CaptureConfig(**capture),
-        ROIConfig(_roi(roi, "health_bar"), _roi(roi, "armor_bar"), _roi(roi, "minimap"), _mapping(roi, "hud_scan_region")),
+        ROIConfig(_roi(roi, "health_bar"), _roi(roi, "armor_bar"), _roi(roi, "minimap"), _mapping(roi, "hud_scan_region"), _roi(roi, "wanted_stars")),
         PerceptionConfig(_mapping(perception, "health")), _mapping(game_data, "alerts"), OverlayConfig(**overlay),
         IPCConfig(slots, width, height, channels, metadata), SystemConfig(**system), _mapping(system_data, "performance"),
     )

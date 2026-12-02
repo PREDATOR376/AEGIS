@@ -31,8 +31,12 @@ def main() -> None:
     try:
         for process in processes: process.start()
         while not shutdown.is_set():
-            for process in processes:
-                if process.exitcode not in (None, 0): logging.error("%s exited with %s", process.name, process.exitcode)
+            failed = [process for process in processes if process.exitcode not in (None, 0)]
+            if failed:
+                for process in failed:
+                    logging.error("%s exited with %s", process.name, process.exitcode)
+                shutdown.set()
+                break
             shutdown.wait(0.25)
     finally:
         shutdown.set()

@@ -1,6 +1,7 @@
 # AEGIS — Project Info (Context-Optimized Reference)
 
-> **Last updated:** 2026-10-09 | **Status:** Pre-development (documentation complete, no code written)
+> **Last updated:** 2026-11-18 | **Status:** Final Sprint Complete — Working End-to-End Pipeline (41/42 tests passing)
+> **Companion file:** [Handoff.md](file:///e:/AEGIS/Handoff.md)
 
 ---
 
@@ -36,9 +37,9 @@ PROCESS 2: Context Fusion & State Machine
     ↓ IPC: Thread-safe SimpleQueue (structured JSON)
 
 PROCESS 3: Native DirectX 11 Overlay
-  ├─ PyImGui + GLFW, Win32 layered transparent window
-  ├─ WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOPMOST
-  └─ Render pass: <1.5ms/frame, click-through, non-blocking
+  ├─ PyImGui + GLFW 3.4 (TRANSPARENT_FRAMEBUFFER + MOUSE_PASSTHROUGH)
+  ├─ Win32 non-activating tool window: WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+  └─ Render pass: <1.5ms/frame, native click-through, non-blocking, snaps to GTA V window
 ```
 
 ---
@@ -147,7 +148,7 @@ PROCESS 3: Native DirectX 11 Overlay
 | 7 | Malformed LLM JSON | Overlay crash | `response_format=json_object` + regex fallback |
 | 8 | API rate limit during combat | Dropped alerts | Leaky bucket queue + state hashing |
 | 9 | Overlay steals focus | Game input loss | WS_EX_NOACTIVATE + WS_EX_TRANSPARENT |
-| 10 | Alpha blending artifacts | Black boxes on overlay | DWM `DwmExtendFrameIntoClientArea` margins |
+| 10 | Alpha blending / transparency artifacts | Black boxes on overlay | GLFW 3.4 `TRANSPARENT_FRAMEBUFFER` uses DWM per-pixel alpha. Do NOT call `DwmExtendFrameIntoClientArea` or set `WS_EX_LAYERED`. |
 
 ---
 

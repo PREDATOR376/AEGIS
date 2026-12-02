@@ -25,6 +25,16 @@ def _crop(frame: np.ndarray, roi: dict[str, float]) -> np.ndarray:
     return result
 
 
+def _health_fill_mask(bar: np.ndarray, green_delta: int, red_delta: int,
+                      min_intensity: int) -> np.ndarray:
+    blue = bar[..., 0].astype(np.int16)
+    green = bar[..., 1].astype(np.int16)
+    red = bar[..., 2].astype(np.int16)
+    green_fill = (green >= min_intensity) & (green - np.maximum(red, blue) >= green_delta)
+    red_fill = (red >= min_intensity) & (red - np.maximum(green, blue) >= red_delta)
+    return green_fill | red_fill
+
+
 def extract_health(frame: np.ndarray, roi: ROIConfig, *, green_delta: int = 30,
                    red_delta: int = 30, min_intensity: int = 50,
                    column_threshold: float = 0.30) -> float:
@@ -35,10 +45,21 @@ def extract_health(frame: np.ndarray, roi: ROIConfig, *, green_delta: int = 30,
     active pixels per column makes the result insensitive to the bar's height.
     """
     bar = _crop(frame, roi.health_bar)
-    blue = bar[..., 0].astype(np.int16)
-    green = bar[..., 1].astype(np.int16)
-    red = bar[..., 2].astype(np.int16)
-    green_fill = (green >= min_intensity) & (green - np.maximum(red, blue) >= green_delta)
-    red_fill = (red >= min_intensity) & (red - np.maximum(green, blue) >= red_delta)
-    filled_columns = (green_fill | red_fill).mean(axis=0) >= column_threshold
+    filled_columns = _health_fill_mask(bar, green_delta, red_delta, min_intensity).mean(axis=0) >= column_threshold
     return float(np.clip(filled_columns.mean(), 0.0, 1.0))
+
+
+def health_hud_is_visible(frame: np.ndarray, roi: ROIConfig, *, min_intensity: int = 50) -> bool:
+    """Return whether a health or armor fill is visible in the expected HUD bands.
+
+    GTA hides these bands in menus and cinematics.  Treating those frames as
+    depleted health causes false tactical alerts, so fusion skips them instead.
+    """
+    health = _crop(frame, roi.health_bar)
+    armor = _crop(frame, roi.armor_bar)
+    health_present = _health_fill_mask(health, 30, 30, min_intensity).mean() >= 0.04
+    blue = armor[..., 0].astype(np.int16)
+    green = armor[..., 1].astype(np.int16)
+    red = armor[..., 2].astype(np.int16)
+    armor_present = ((blue >= min_intensity) & (blue - np.maximum(green, red) >= 20)).mean() >= 0.04
+    return bool(health_present or armor_present)
